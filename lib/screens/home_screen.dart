@@ -85,11 +85,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final cs = Theme.of(context).colorScheme;
     final searching = _query.isNotEmpty;
 
-        return BackdropScaffold(
+    return BackdropScaffold(
       style: BackdropStyle.home,
       body: Stack(
         children: [
-                if (Theme.of(context).brightness == Brightness.dark)
+          // Dark mode: photo background. Light mode: the painted scene from BackdropScaffold.
+          if (Theme.of(context).brightness == Brightness.dark)
             Positioned.fill(
               child: Stack(
                 fit: StackFit.expand,
@@ -100,7 +101,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     alignment: Alignment.topCenter,
                     filterQuality: FilterQuality.high,
                   ),
-                  // soft dark fade so text and posters stay crisp
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -117,15 +117,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-            )
-          else
-            const SizedBox.shrink(),
+            ),
           SafeArea(
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                             Padding(
+                Padding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                   child: ListenableBuilder(
                     listenable: AppSettings.instance,
