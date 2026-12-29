@@ -92,7 +92,7 @@ class SnackLine {
 }
 
 class Booking {
-  final int id;
+  final String id;
   final String code;
   final String cinemaName;
   final String hallName;

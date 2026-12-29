@@ -12,15 +12,21 @@ import 'services/user_session.dart';
 import 'theme.dart';
 import 'screens/role_router.dart';
 import 'services/admin_data.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'server_config.dart';
+import 'services/cinema_data.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
   await ThemeController.instance.load();
   await L10n.instance.load();
   await GameStats.instance.load();
   await AuthService.instance.restoreSession(); // who is signed in?
   await UserData.instance.load();              // that person's data
   await AppSettings.instance.load();
+  await CinemaData.load();
+
     await AdminData.instance.load();
   runApp(const CinoraApp());
 }

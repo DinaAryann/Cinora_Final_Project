@@ -2,7 +2,9 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:cinora/widgets/cinora_text.dart';
 import '../services/auth_service.dart';
 import '../widgets/auth_widgets.dart';
+import 'role_router.dart';
 
+/// Forgot password: we email a 6-digit code, then the customer picks a new password.
 class ForgotPasswordScreen extends StatefulWidget {
   final String email;
   const ForgotPasswordScreen({super.key, this.email = ''});
@@ -14,51 +16,45 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   late final TextEditingController _email =
       TextEditingController(text: widget.email);
-  final _answer = TextEditingController();
+  final _code = TextEditingController();
   final _pw = TextEditingController();
   final _confirm = TextEditingController();
-  String? _question;
-  String _asked = '';
+  bool _sent = false;
   bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // if the email is edited after the question appears, start over
-    _email.addListener(() {
-      if (_question != null &&
-          _email.text.trim().toLowerCase() != _asked) {
-        setState(() => _question = null);
-      }
-    });
-  }
 
   void _msg(String m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
-  Future<void> _lookup() async {
+  Future<void> _send() async {
     if (_busy) return;
     if (!AuthService.validEmail(_email.text)) {
       _msg('Enter a valid email');
       return;
     }
     setState(() => _busy = true);
-    final q = await AuthService.instance.questionFor(_email.text);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      if (q != null) {
-        _question = q;
-        _asked = _email.text.trim().toLowerCase();
-      }
-    });
-    if (q == null) _msg('No account found with this email.');
+    try {
+      await AuthService.instance.sendResetCode(_email.text);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _sent = true;
+      });
+      _msg('We sent a 6-digit code to ${_email.text.trim()}');
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _msg(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _msg('Could not reach the server. Try again.');
+    }
   }
 
   Future<void> _reset() async {
     if (_busy) return;
-    if (_answer.text.trim().isEmpty) {
-      _msg('Enter an answer to your security question');
+    if (_code.text.trim().length < 6) {
+      _msg('Enter the 6-digit code from your email');
       return;
     }
     final problem = AuthService.passwordProblem(_pw.text);
@@ -72,11 +68,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
     setState(() => _busy = true);
     try {
-      await AuthService.instance.resetPassword(
-          email: _email.text, answer: _answer.text, newPassword: _pw.text);
+      await AuthService.instance.resetWithCode(
+          email: _email.text, code: _code.text, newPassword: _pw.text);
       if (!mounted) return;
-      _msg('Password updated. You can sign in now.');
-      Navigator.pop(context);
+      _msg('Password updated. You are signed in.');
+      Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => homeForSession()),
+          (_) => false);
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -84,16 +83,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
-      _msg('Something went wrong. Please try again.');
+      _msg('Could not reach the server. Try again.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return AuthShell(
       title: 'Reset Password',
-      subtitle: 'Answer your security question to set a new password',
+      subtitle: _sent
+          ? 'Enter the code we emailed you and choose a new password'
+          : 'Enter your email and we will send you a code',
       showBack: true,
       children: [
         AuthField(
@@ -101,49 +101,36 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             icon: Icons.mail_outline,
             controller: _email,
             keyboardType: TextInputType.emailAddress),
-        if (_question == null)
-          PrimaryButton(
-              label: _busy ? 'Please wait...' : 'Continue', onTap: _lookup)
-        else ...[
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: cs.primary.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Security question',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: cs.onSurface.withValues(alpha: 0.65))),
-                const SizedBox(height: 4),
-                Text(_question!,
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w700)),
-              ],
-            ),
-          ),
+        if (_sent) ...[
           AuthField(
-              hint: 'Your answer',
-              icon: Icons.shield_outlined,
-              controller: _answer),
+              hint: '6-digit code',
+              icon: Icons.pin_outlined,
+              controller: _code,
+              keyboardType: TextInputType.number),
           AuthField(
-              hint: 'New password',
+              hint: 'New Password',
               icon: Icons.lock_outline,
               controller: _pw,
               isPassword: true),
           AuthField(
-              hint: 'Confirm new password',
+              hint: 'Confirm New Password',
               icon: Icons.lock_outline,
               controller: _confirm,
               isPassword: true),
+          const SizedBox(height: 8),
           PrimaryButton(
-              label: _busy ? 'Please wait...' : 'Reset password',
+              label: _busy ? 'Please wait...' : 'Reset Password',
               onTap: _reset),
+          const SizedBox(height: 12),
+          Center(
+            child: TextButton(
+                onPressed: _busy ? null : _send,
+                child: const Text('Send a new code')),
+          ),
+        ] else ...[
+          const SizedBox(height: 8),
+          PrimaryButton(
+              label: _busy ? 'Please wait...' : 'Send Code', onTap: _send),
         ],
       ],
     );
