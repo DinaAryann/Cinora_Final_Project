@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart' hide Text;
 import 'package:cinora/widgets/cinora_text.dart';
 import '../screens/movie_grid_screen.dart';
+import '../models/movie.dart';
 import '../services/tmdb_service.dart';
 
 class MoodDef {
@@ -38,7 +39,7 @@ class MoodRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 172,
+      height: 205,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
@@ -52,107 +53,109 @@ class MoodRow extends StatelessWidget {
 
 class _MoodCard extends StatelessWidget {
   final MoodDef m;
+
   const _MoodCard(this.m);
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => MovieGridScreen(
-            title: m.name,
-            future: TmdbService.byGenres(m.genres, all: m.all),
-          ),
-        ),
-      ),
-      child: Container(
-        width: 128,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [m.a, m.b],
-          ),
-          boxShadow: [
-            BoxShadow(
-                color: m.b.withValues(alpha: 0.45),
-                blurRadius: 14,
-                offset: const Offset(0, 6)),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Stack(
-            children: [
-              Positioned(
-                right: -28,
-                top: -28,
-                child: Container(
-                  width: 104,
-                  height: 104,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.10)),
+    return FutureBuilder<List<Movie>>(
+      future: TmdbService.byGenres(m.genres, all: m.all),
+      builder: (context, snapshot) {
+        final movies = snapshot.data ?? [];
+
+        final movie = movies.isNotEmpty
+            ? movies.firstWhere(
+                (movie) => movie.backdrop != null,
+                orElse: () => movies.first,
+              )
+            : null;
+
+        final imageUrl = movie?.backdrop ?? movie?.poster;
+
+        return GestureDetector(
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MovieGridScreen(
+                title: m.name,
+                future: TmdbService.byGenres(
+                  m.genres,
+                  all: m.all,
                 ),
               ),
-              Positioned(
-                left: -22,
-                bottom: 38,
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.06)),
-                ),
+            ),
+          ),
+          child: Container(
+            width: 150,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.15),
               ),
-              Positioned(
-                top: 14,
-                left: 0,
-                right: 0,
-                height: 88,
-                child: Center(
-                  child: SizedBox(
-                    width: 88,
-                    height: 88,
-                    child: CustomPaint(painter: MoodPainter(m.id)),
+              color: const Color(0xFF280C13),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (imageUrl != null)
+                    Image.network(
+                      imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) =>
+                          Container(color: m.b),
+                    ),
+
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.25),
+                          Colors.black.withValues(alpha: 0.9),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              Positioned(
-                left: 14,
-                right: 10,
-                bottom: 14,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(m.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+
+                  Positioned(
+                    left: 13,
+                    right: 10,
+                    bottom: 15,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          m.name,
+                          style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 2),
-                    Text(m.tag,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 11)),
-                  ],
-                ),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          m.tag,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
-
 // ------------------------------------------------------------------
 // Illustrations
 // ------------------------------------------------------------------

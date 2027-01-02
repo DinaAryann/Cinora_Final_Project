@@ -111,7 +111,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
                 ]),
               ),
             ),
-            const SectionHeader('How are you feeling?'),
+            const SectionHeader('Movie Mood'),
            
                         const MoodRow(),
             const SectionHeader('Top 10 This Week'),
