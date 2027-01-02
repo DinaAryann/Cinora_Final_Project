@@ -79,38 +79,52 @@ class _MoviesScreenState extends State<MoviesScreen> {
                 ),
               ]),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Row(children: [
-                Expanded(
-                  child: _ActionTile(Icons.casino_rounded, 'Surprise me',
-                      'Let fate pick', () => _go(const SurpriseScreen())),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _ActionTile(Icons.style_rounded, 'Swipe to decide',
-                      'Like or skip', () => _go(const SwipeScreen())),
-                ),
-              ]),
-            ),
-                        const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: ListenableBuilder(
-                listenable: AppSettings.instance,
-                builder: (_, __) => Row(children: [
-                  Expanded(
-                    child: _ActionTile(Icons.sports_esports_rounded, 'Games',
-                        'Quizzes & duels', () => _go(const GamesHubScreen())),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _ActionTile(Icons.wb_cloudy_rounded, 'Weather picks',
-                        AppSettings.instance.city, () => _go(const WeatherScreen())),
-                  ),
-                ]),
-              ),
-            ),
+            
+              // SURPRISE ME FEATURE BANNER
+Padding(
+  padding: const EdgeInsets.symmetric(horizontal: 24),
+  child: _SurpriseBanner(
+    onTap: () => _go(const SurpriseScreen()),
+  ),
+),
+const SizedBox(height: 14),
+
+// THREE FEATURE SHORTCUTS
+Padding(
+  padding: const EdgeInsets.symmetric(horizontal: 24),
+  child: ListenableBuilder(
+    listenable: AppSettings.instance,
+    builder: (_, __) => Row(
+      children: [
+        Expanded(
+          child: _FeatureShortcut(
+            icon: Icons.style_rounded,
+            title: 'Swipe to Decide',
+            onTap: () => _go(const SwipeScreen()),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _FeatureShortcut(
+            icon: Icons.sports_esports_rounded,
+            title: 'Games',
+            onTap: () => _go(const GamesHubScreen()),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _FeatureShortcut(
+            icon: Icons.wb_cloudy_rounded,
+            title: 'Weather Picks',
+            onTap: () => _go(const WeatherScreen()),
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+
+const SizedBox(height: 24),
             const SectionHeader('Movie Mood'),
            
                         const MoodRow(),
@@ -269,44 +283,197 @@ class _MoviesScreenState extends State<MoviesScreen> {
   }
 }
 
-class _ActionTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
+class _SurpriseBanner extends StatelessWidget {
   final VoidCallback onTap;
-  const _ActionTile(this.icon, this.title, this.subtitle, this.onTap);
+
+  const _SurpriseBanner({
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 116,
-        padding: const EdgeInsets.all(16),
+        height: 174,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF7A1320), Color(0xFF3A0A10)],
+          borderRadius: BorderRadius.circular(25),
+          border: Border.all(
+            color: const Color(0xFF9B6876).withValues(alpha: 0.28),
+          ),
+          color: const Color(0xFF350B16),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(25),
+          child: Stack(
+  fit: StackFit.expand,
+  children: [
+    Image.asset(
+      'assets/images/surprise_cinema.png',
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+    ),
+
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerRight,
+                    end: Alignment.centerLeft,
+                    colors: [
+  const Color(0xFF080608).withValues(alpha: 0.25),
+  const Color(0xFF100A0D).withValues(alpha: 0.72),
+  const Color(0xFF100A0D).withValues(alpha: 0.88),
+],
+                  ),
+                ),
+              ),
+
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'NOT SURE WHAT TO WATCH?',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10,
+                        letterSpacing: 2.2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+
+                    const Spacer(),
+
+                    Row(
+                      children: [
+                        Container(
+                          width: 58,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFF241419)
+    .withValues(alpha: 0.55),
+                            border: Border.all(
+                              color: const Color(0xFF9B6876)
+    .withValues(alpha: 0.30),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.shuffle_rounded,
+                            color: Colors.white,
+                            size: 29,
+                          ),
+                        ),
+
+                        const SizedBox(width: 15),
+
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Surprise Me',
+                                style: AppTheme.serif(
+                                  27,
+                                  Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              const Text(
+                                'Find your next movie',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFF241419)
+    .withValues(alpha: 0.55),
+                            border: Border.all(
+                              color: Colors.white24,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            color: Colors.white,
+                            size: 17,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      ),
+    );
+  }
+}
+
+class _FeatureShortcut extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  const _FeatureShortcut({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 66,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          color: const Color(0xFF241419).withValues(alpha: 0.48),
+          border: Border.all(
+            color: const Color(0xFF9B6876).withValues(alpha: 0.22),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: Colors.white, size: 30),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16)),
-                Text(subtitle,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12)),
-              ],
+            Icon(
+              icon,
+              color: Colors.white,
+              size: 19,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.white70,
+              size: 17,
             ),
           ],
         ),
@@ -314,7 +481,6 @@ class _ActionTile extends StatelessWidget {
     );
   }
 }
-
 class _Top10Row extends StatelessWidget {
   final List<Movie> movies;
   const _Top10Row(this.movies);

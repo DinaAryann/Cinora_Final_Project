@@ -42,7 +42,6 @@ class _HomeScreenState extends State<HomeScreen> {
   final _ctrl = TextEditingController();
   Timer? _debounce;
   String _query = '';
-  bool _searchOpen = false;
   Future<List<Movie>>? _results;
 
   @override
@@ -142,66 +141,75 @@ class _HomeScreenState extends State<HomeScreen> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                  child: ListenableBuilder(
-                    listenable: AppSettings.instance,
-                    builder: (_, __) => Row(
-                      children: [
-  if (!_searchOpen) ...[
-    const Icon(Icons.place_outlined, size: 20),
-    const SizedBox(width: 4),
-    Text(
-      AppSettings.instance.city,
-      style: const TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-    const Spacer(),
-
-    IconButton(
-      onPressed: () {
-        setState(() => _searchOpen = true);
-      },
-      icon: const Icon(Icons.search_rounded),
-      tooltip: 'Search movies',
-    ),
-  ] else ...[
-    Expanded(
-      child: TextField(
-        controller: _ctrl,
-        autofocus: true,
-        onChanged: _onChanged,
-        decoration: InputDecoration(
-          hintText: 'Search any movie...',
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () {
-              _clear();
-              setState(() => _searchOpen = false);
-            },
-          ),
-          filled: true,
-          contentPadding: const EdgeInsets.symmetric(vertical: 8),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(25),
-            borderSide: BorderSide.none,
+                
+                 Padding(
+  padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
+  child: ListenableBuilder(
+    listenable: AppSettings.instance,
+    builder: (_, __) => Row(
+      children: [
+        Icon(
+          Icons.location_on_outlined,
+          size: 19,
+          color: Theme.of(context)
+              .colorScheme
+              .onSurface
+              .withValues(alpha: 0.75),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          AppSettings.instance.city,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.3,
           ),
         ),
+        const Spacer(),
+        const ThemeToggleButton(),
+        const SizedBox(width: 8),
+        const NotificationBell(),
+      ],
+    ),
+  ),
+),
+Padding(
+  padding: const EdgeInsets.fromLTRB(24, 10, 24, 16),
+  child: Container(
+    height: 50,
+    decoration: BoxDecoration(
+      color: const Color(0xFF241419).withValues(alpha: 0.65),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(
+        color: const Color(0xFF9B6876).withValues(alpha: 0.28),
       ),
     ),
-  ],
-
-  const SizedBox(width: 8),
-  const ThemeToggleButton(),
-  const SizedBox(width: 8),
-  const NotificationBell(),
-],
-                    ),
-                  ),
-                ),
+    child: TextField(
+      controller: _ctrl,
+      onChanged: _onChanged,
+      style: const TextStyle(fontSize: 14),
+      decoration: InputDecoration(
+        hintText: 'Search movies, actors, genres...',
+        hintStyle: TextStyle(
+          color: Theme.of(context)
+              .colorScheme
+              .onSurface
+              .withValues(alpha: 0.48),
+          fontSize: 13,
+        ),
+        prefixIcon: const Icon(Icons.search_rounded, size: 21),
+        suffixIcon: _query.isNotEmpty
+            ? IconButton(
+                icon: const Icon(Icons.close, size: 19),
+                onPressed: _clear,
+              )
+            : null,
+        border: InputBorder.none,
+        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+      ),
+    ),
+  ),
+),
                 if (_query.isNotEmpty)
   _searchResults()
 else
@@ -268,24 +276,41 @@ return Column(
       ),
 
     // EXISTING: Now Showing
-    SectionHeader('Now Showing',
-                onSeeAll: () => _open('Now Showing', TmdbService.nowPlaying())),
-            SizedBox(
-              height: 190,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                itemCount: d.nowPlaying.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 14),
-                itemBuilder: (_, i) => NowShowingCard(d.nowPlaying[i]),
-              ),
-            ),
-          GenreCards(
+const SizedBox(height: 12),
+
+Padding(
+  padding: const EdgeInsets.fromLTRB(24, 4, 24, 14),
+  child: SectionHeader(
+    'Now Showing',
+    onSeeAll: () => _open(
+      'Now Showing',
+      TmdbService.nowPlaying(),
+    ),
+  ),
+),
+
+SizedBox(
+  height: 195,
+  child: ListView.separated(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.symmetric(horizontal: 24),
+    itemCount: d.nowPlaying.length,
+    separatorBuilder: (_, __) => const SizedBox(width: 16),
+    itemBuilder: (_, i) => NowShowingCard(d.nowPlaying[i]),
+  ),
+),
+
+const SizedBox(height: 18),
+const SizedBox(height: 8),
+
+GenreCards(
   genres: d.genres,
   onOpen: (name, id) {
     _open(name, TmdbService.byGenre(id));
   },
 ),
+
+const SizedBox(height: 22),
             SectionHeader('Popular',
                 onSeeAll: () => _open('Popular', TmdbService.popular())),
             PosterRow(d.popular),
@@ -298,6 +323,7 @@ return Column(
     );
   }
 }
+
 class _TrendingMovieCard extends StatelessWidget {
   final Movie movie;
   final VoidCallback onTap;
@@ -310,74 +336,94 @@ class _TrendingMovieCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          height: 260,
+          height: 270,
           width: double.infinity,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(26),
             border: Border.all(
-              color: const Color(0xFF9D3452).withValues(alpha: 0.5),
+              color: const Color(0xFF9B6876).withValues(alpha: 0.30),
+              width: 1,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.22),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(26),
             child: Stack(
               fit: StackFit.expand,
               children: [
-
-                // Movie backdrop
+                // Dynamic movie backdrop
                 NetImage(movie.backdrop ?? movie.poster),
 
-                // Dark cinematic gradient
+                // Cinematic dark overlay
                 DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                       colors: [
-                        Colors.black.withValues(alpha: 0.95),
-                        Colors.black.withValues(alpha: 0.70),
-                        Colors.black.withValues(alpha: 0.05),
+                        const Color(0xFF080608).withValues(alpha: 0.96),
+                        const Color(0xFF100A0D).withValues(alpha: 0.78),
+                        const Color(0xFF100A0D).withValues(alpha: 0.12),
                       ],
-                      stops: const [0.0, 0.55, 1.0],
+                      stops: const [0.0, 0.58, 1.0],
                     ),
                   ),
                 ),
 
                 // Movie information
                 Positioned(
-                  left: 20,
-                  right: 90,
+                  left: 22,
+                  right: 85,
                   top: 22,
-                  bottom: 20,
+                  bottom: 22,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-
-                      const Text(
-                        'NOW TRENDING',
-                        style: TextStyle(
-                          color: Color(0xFFFF3D75),
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 2,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFC58A9B),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'NOW TRENDING',
+                            style: TextStyle(
+                              color: Color(0xFFD3A3B0),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 2.2,
+                            ),
+                          ),
+                        ],
                       ),
 
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
 
                       Text(
                         movie.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.serif(27, Colors.white),
+                        style: AppTheme.serif(29, Colors.white),
                       ),
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
 
                       Text(
                         movie.overview.isNotEmpty
@@ -386,23 +432,27 @@ class _TrendingMovieCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Colors.white70,
+                          color: Color(0xFFD6CDD0),
                           fontSize: 12,
-                          height: 1.4,
+                          height: 1.5,
                         ),
                       ),
 
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 20),
 
-                      // Watch Now button
+                      // Refined Watch Now button
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
+                          horizontal: 17,
                           vertical: 11,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE91E63),
+                          color: const Color(0xFF70404F),
                           borderRadius: BorderRadius.circular(30),
+                          border: Border.all(
+                            color: const Color(0xFFD3A3B0)
+                                .withValues(alpha: 0.28),
+                          ),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -410,14 +460,16 @@ class _TrendingMovieCard extends StatelessWidget {
                             Icon(
                               Icons.play_arrow_rounded,
                               color: Colors.white,
-                              size: 21,
+                              size: 20,
                             ),
                             SizedBox(width: 6),
                             Text(
                               'Watch Now',
                               style: TextStyle(
                                 color: Colors.white,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w600,
+                                letterSpacing: 0.3,
                               ),
                             ),
                           ],
@@ -434,6 +486,7 @@ class _TrendingMovieCard extends StatelessWidget {
     );
   }
 }
+
 class _SearchTile extends StatelessWidget {
   final Movie movie;
   const _SearchTile(this.movie);

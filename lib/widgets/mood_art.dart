@@ -33,19 +33,72 @@ const kMoods = [
       Color(0xFF3A86FF), Color(0xFF1B1B5E)),
 ];
 
-class MoodRow extends StatelessWidget {
+class MoodRow extends StatefulWidget {
   const MoodRow({super.key});
+
+  @override
+  State<MoodRow> createState() => _MoodRowState();
+}
+
+class _MoodRowState extends State<MoodRow> {
+  late final PageController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = PageController(
+  initialPage: 2,
+  viewportFraction: 0.40,
+);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 205,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+      child: PageView.builder(
+        controller: _controller,
         itemCount: kMoods.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (_, i) => _MoodCard(kMoods[i]),
+        physics: const BouncingScrollPhysics(),
+        clipBehavior: Clip.none,
+        itemBuilder: (context, index) {
+          return AnimatedBuilder(
+            animation: _controller,
+            builder: (context, child) {
+              double page = 0;
+
+              if (_controller.hasClients) {
+                page = _controller.page ??
+                    _controller.initialPage.toDouble();
+              }
+
+              final distance = (page - index).abs();
+
+              final scale = (1 - distance * 0.16)
+                  .clamp(0.82, 1.0);
+
+              final verticalOffset = distance * 12;
+
+              return Transform.translate(
+                offset: Offset(0, verticalOffset),
+                child: Transform.scale(
+                  scale: scale,
+                  child: child,
+                ),
+              );
+            },
+            child: Center(
+              child: _MoodCard(kMoods[index]),
+            ),
+          );
+        },
       ),
     );
   }
@@ -86,16 +139,23 @@ class _MoodCard extends StatelessWidget {
             ),
           ),
           child: Container(
-            width: 150,
+            width: 220,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(28),
               border: Border.all(
                 color: Colors.white.withValues(alpha: 0.15),
               ),
               color: const Color(0xFF280C13),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.30),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(28),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -122,9 +182,9 @@ class _MoodCard extends StatelessWidget {
                   ),
 
                   Positioned(
-                    left: 13,
-                    right: 10,
-                    bottom: 15,
+                    left: 16,
+                    right: 12,
+                    bottom: 18,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -132,11 +192,11 @@ class _MoodCard extends StatelessWidget {
                           m.name,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 16,
+                            fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 5),
                         Text(
                           m.tag,
                           style: const TextStyle(
